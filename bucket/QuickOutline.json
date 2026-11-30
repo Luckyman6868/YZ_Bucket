@@ -1,0 +1,32 @@
+{
+    "##": "Upstream may replace dev-build assets without changing the version. Use bin/checkver.ps1 quickoutline -ForceUpdate to refresh the hash.",
+    "version": "3.0.0-pre",
+    "description": "PDF outline and bookmark editor",
+    "homepage": "https://github.com/ririv/QuickOutline",
+    "license": "AGPL-3.0-or-later",
+    "notes": "QuickOutline requires Microsoft Edge WebView2 Runtime. Install it separately if it is not already available.",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/ririv/QuickOutline/releases/download/dev-build/QuickOutline_3.0.0-pre_x64-setup.exe",
+            "hash": "68681e8da09d0e0ae6e1802a60add2fd28ccf563db92bb96c77fb056bac72d2c"
+        }
+    },
+    "pre_install": "Expand-7zipArchive -Path \"$dir\\$fname\" -Switches '-x!$PLUGINSDIR -x!uninstall.exe' -Removal",
+    "shortcuts": [
+        [
+            "quickoutline.exe",
+            "QuickOutline"
+        ]
+    ],
+    "checkver": {
+        "url": "https://api.github.com/repos/ririv/QuickOutline/releases/tags/dev-build",
+        "regex": "\"name\"\\s*:\\s*\"QuickOutline_([\\d.]+(?:-[\\w.-]+)?)_x64-setup\\.exe\""
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/ririv/QuickOutline/releases/download/dev-build/QuickOutline_$version_x64-setup.exe"
+            }
+        }
+    }
+}

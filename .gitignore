@@ -1,5 +1,23 @@
+# Local editor and tool state
+.ccgui/
+.vs/
 *.sublime-workspace
+*.swp
+*.swo
+*.tmp
 *~
+
+# OS metadata
+.DS_Store
 ._*
+Thumbs.db
+Desktop.ini
+
+# Generated Scoop and test output
 page.html
 checkver-*.html
+/TestResults/
+
+# Local test scripts; keep the bucket's shared CI test entry point
+*.Tests.ps1
+!/Scoop-Bucket.Tests.ps1
