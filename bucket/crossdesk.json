@@ -1,0 +1,52 @@
+{
+  "version": "1.7.10-20261211",
+  "description": "A lightweight, cross-platform remote desktop software with support for Web client access.",
+  "homepage": "https://www.crossdesk.cn/",
+  "license": "GPL-3.0-only",
+  "architecture": {
+    "64bit": {
+      "url": "https://github.com/kunkundi/crossdesk/releases/download/v1.7.10-20261211/crossdesk-win-x64-v1.7.10-20261211.exe#/setup.exe",
+      "hash": "e9dd3cb3eab4d331b1c812e05dcb9f0a676aaa232dfd4e813eecc8f385120363"
+    },
+    "32bit": {
+      "url": "https://github.com/kunkundi/crossdesk/releases/download/v1.7.10-20261211/crossdesk-win-x86-v1.7.10-20261211.exe#/setup.exe",
+      "hash": "b8eb38c24766c68f170447a25d17fd3184d7ed3286e0093d91d2a16dab319dff"
+    }
+  },
+  "bin": "CrossDesk.exe",
+  "notes": [
+    "The official installer registers the CrossDesk Windows service and system drivers. Approve the UAC prompt when Scoop launches it.",
+    "CrossDesk's silent uninstaller preserves local settings and device identity, following upstream behavior."
+  ],
+  "installer": {
+    "script": [
+      "$setup = Join-Path $dir 'setup.exe'",
+      "if (!(Invoke-ExternalCommand $setup -ArgumentList @('/S', \"/D=$dir\") -RunAs -Activity 'Installing CrossDesk...')) {",
+      "    abort 'CrossDesk installation failed or administrator approval was canceled.'",
+      "}",
+      "Remove-Item -LiteralPath $setup -Force"
+    ]
+  },
+  "uninstaller": {
+    "script": [
+      "$uninstaller = Join-Path $dir 'uninstall.exe'",
+      "if (!(Invoke-ExternalCommand $uninstaller -ArgumentList '/S' -RunAs -Activity 'Uninstalling CrossDesk...')) {",
+      "    abort 'CrossDesk uninstallation failed or administrator approval was canceled.'",
+      "}"
+    ]
+  },
+  "checkver": {
+    "url": "https://github.com/kunkundi/crossdesk/releases/latest",
+    "regex": "Release Release v(?<version>[\\w.-]+)"
+  },
+  "autoupdate": {
+    "architecture": {
+      "64bit": {
+        "url": "https://github.com/kunkundi/crossdesk/releases/download/v$version/crossdesk-win-x64-v$version.exe#/setup.exe"
+      },
+      "32bit": {
+        "url": "https://github.com/kunkundi/crossdesk/releases/download/v$version/crossdesk-win-x86-v$version.exe#/setup.exe"
+      }
+    }
+  }
+}
