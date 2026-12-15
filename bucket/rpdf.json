@@ -1,0 +1,76 @@
+{
+    "##": "Windows builds are preview-only and unsigned. The manifest keeps RPDF's library in Scoop's persist directory.",
+    "version": "2.6.0-preview.1",
+    "description": "A PDF reader with highlights, notes, translation and AI chat.",
+    "homepage": "https://github.com/yiyabo/RPDF",
+    "license": "MIT",
+    "notes": "Windows builds are unsigned previews and require the Microsoft Edge WebView2 Runtime. RPDF's library is redirected from %LOCALAPPDATA%\\studio.zhijian.rpdf.desktop to Scoop's persist directory and is kept on uninstall. Quit RPDF before upgrading or uninstalling.",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/yiyabo/RPDF/releases/download/v2.6.0-preview.1/RPDF-2.6.0-preview.1-Windows-x64-Portable.zip",
+            "hash": "04852ba3fd84915ac1fcdfb0425b343141a90867569f7d842bad845e02e41317"
+        }
+    },
+    "bin": "RPDF.exe",
+    "shortcuts": [
+        [
+            "RPDF.exe",
+            "RPDF"
+        ]
+    ],
+    "persist": [
+        "data"
+    ],
+    "post_install": [
+        "$library = Join-Path $env:LOCALAPPDATA 'studio.zhijian.rpdf.desktop'",
+        "$persist_library = Join-Path $persist_dir 'data'",
+        "if (-not (Test-Path -LiteralPath $persist_library)) { New-Item -ItemType Directory -Path $persist_library -Force | Out-Null }",
+        "$existing = Get-Item -LiteralPath $library -Force -ErrorAction SilentlyContinue",
+        "if ($existing -and -not ($existing.Attributes -band [IO.FileAttributes]::ReparsePoint)) {",
+        "    if (-not $existing.PSIsContainer) { abort \"RPDF data path exists as a file: $library\" }",
+        "    $persist_items = @(Get-ChildItem -LiteralPath $persist_library -Force -ErrorAction Stop)",
+        "    if ($persist_items.Count -gt 0) { abort \"Both the existing RPDF library and Scoop persist data contain files. Back up and merge them manually: $library and $persist_library\" }",
+        "    Get-ChildItem -LiteralPath $library -Force | Move-Item -Destination $persist_library -Force -ErrorAction Stop",
+        "    Remove-Item -LiteralPath $library -Force -ErrorAction Stop",
+        "}",
+        "$existing = Get-Item -LiteralPath $library -Force -ErrorAction SilentlyContinue",
+        "if ($existing) {",
+        "    $is_reparse = ($existing.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0",
+        "    if (-not $is_reparse -or -not $existing.PSIsContainer) { abort \"RPDF data path is not a directory junction: $library\" }",
+        "    $target = @($existing.Target)[0]",
+        "    if (-not $target -or ([IO.Path]::GetFullPath($target).TrimEnd('\\') -ne [IO.Path]::GetFullPath($persist_library).TrimEnd('\\'))) { abort \"RPDF data path points somewhere unexpected; refusing to replace it: $library\" }",
+        "}",
+        "else {",
+        "    New-Item -ItemType Junction -Path $library -Target $persist_library -ErrorAction Stop | Out-Null",
+        "}"
+    ],
+    "pre_uninstall": [
+        "$library = Join-Path $env:LOCALAPPDATA 'studio.zhijian.rpdf.desktop'",
+        "$persist_library = Join-Path $persist_dir 'data'",
+        "$existing = Get-Item -LiteralPath $library -Force -ErrorAction SilentlyContinue",
+        "if ($existing -and (($existing.Attributes -band [IO.FileAttributes]::ReparsePoint) -ne 0)) {",
+        "    $target = @($existing.Target)[0]",
+        "    if ($target -and ([IO.Path]::GetFullPath($target).TrimEnd('\\') -eq [IO.Path]::GetFullPath($persist_library).TrimEnd('\\'))) { [IO.Directory]::Delete($library) }",
+        "}"
+    ],
+    "checkver": {
+        "url": "https://api.github.com/repos/yiyabo/RPDF/releases",
+        "script": [
+            "$releases = $page | ConvertFrom-Json",
+            "$release = $releases | Where-Object { -not $_.draft -and $_.tag_name -and ($_.assets.name -contains ('RPDF-' + $_.tag_name.TrimStart('v') + '-Windows-x64-Portable.zip')) } | Sort-Object published_at -Descending | Select-Object -First 1",
+            "$release.tag_name"
+        ],
+        "regex": "^v?(?<version>[\\w.-]+)$"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/yiyabo/RPDF/releases/download/v$version/RPDF-$version-Windows-x64-Portable.zip",
+                "hash": {
+                    "url": "https://github.com/yiyabo/RPDF/releases/download/v$version/SHA256SUMS.txt",
+                    "regex": "([a-fA-F0-9]{64})\\s+\\*?$basename"
+                }
+            }
+        }
+    }
+}
