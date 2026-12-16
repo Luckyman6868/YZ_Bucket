@@ -1,0 +1,48 @@
+{
+    "version": "0.8.0",
+    "description": "A local inference engine for NVIDIA Blackwell GPUs",
+    "homepage": "https://github.com/jesdga95/basalt",
+    "license": "MIT",
+    "notes": [
+        "Requires an NVIDIA Blackwell GPU, an NVIDIA driver from R580 or newer (R616 or newer on ARM64), and CUDA 13 cuBLAS DLLs on PATH (CUDA 13.4+ on ARM64).",
+        "Save basalt_config.json in $persist_dir\\user-data and put model packs in $persist_dir\\user-data\\models. In the config, refer to packs as models/<filename>.basalt.",
+        "Run basalt serve --config \"$persist_dir\\user-data\\basalt_config.json\". Basalt stores its usage totals alongside the config."
+    ],
+    "depends": "uv",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/jesdga95/basalt/releases/download/v0.8.0/basalt-v0.8.0-windows-x64.zip",
+            "hash": "2fdcc6b2a0644152b075539fbabb11671398afb20a45163283024eed8b5a26bd",
+            "extract_dir": "basalt-v0.8.0-windows-x64"
+        },
+        "arm64": {
+            "url": "https://github.com/jesdga95/basalt/releases/download/v0.8.0/basalt-v0.8.0-windows-arm64.zip",
+            "hash": "60f8a290701193002f7880507cdf10922acfe0191aee12b3f99f98322cda8e56",
+            "extract_dir": "basalt-v0.8.0-windows-arm64"
+        }
+    },
+    "bin": "bin\\basalt.exe",
+    "persist": "user-data",
+    "pre_install": [
+        "uv sync --locked --directory \"$dir\"",
+        "if ($LASTEXITCODE -ne 0) { abort 'uv sync failed to prepare the Basalt Python environment.' }"
+    ],
+    "post_install": "New-Item -ItemType Directory -Path \"$persist_dir\\user-data\\models\" -Force -ErrorAction Stop | Out-Null",
+    "checkver": "github",
+    "autoupdate": {
+        "hash": {
+            "url": "$baseurl/release.json",
+            "regex": "\"name\"\\s*:\\s*\"$basename\"[^}]*?\"sha256\"\\s*:\\s*\"$sha256\""
+        },
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/jesdga95/basalt/releases/download/v$version/basalt-v$version-windows-x64.zip",
+                "extract_dir": "basalt-v$version-windows-x64"
+            },
+            "arm64": {
+                "url": "https://github.com/jesdga95/basalt/releases/download/v$version/basalt-v$version-windows-arm64.zip",
+                "extract_dir": "basalt-v$version-windows-arm64"
+            }
+        }
+    }
+}
