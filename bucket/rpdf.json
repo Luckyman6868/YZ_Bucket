@@ -1,14 +1,14 @@
 {
     "##": "Windows builds are preview-only and unsigned. The manifest keeps RPDF's library in Scoop's persist directory.",
-    "version": "2.6.0-preview.1",
+    "version": "2.6.1",
     "description": "A PDF reader with highlights, notes, translation and AI chat.",
     "homepage": "https://github.com/yiyabo/RPDF",
     "license": "MIT",
     "notes": "Windows builds are unsigned previews and require the Microsoft Edge WebView2 Runtime. RPDF's library is redirected from %LOCALAPPDATA%\\studio.zhijian.rpdf.desktop to Scoop's persist directory and is kept on uninstall. Quit RPDF before upgrading or uninstalling.",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/yiyabo/RPDF/releases/download/v2.6.0-preview.1/RPDF-2.6.0-preview.1-Windows-x64-Portable.zip",
-            "hash": "04852ba3fd84915ac1fcdfb0425b343141a90867569f7d842bad845e02e41317"
+            "url": "https://github.com/yiyabo/RPDF/releases/download/v2.6.1/RPDF-2.6.1-Windows-x64-Portable.zip",
+            "hash": "fbbbacfd95277aa5c927a2bc6945d626a7f0148c6c130e16a1c3fabd6f57a958"
         }
     },
     "bin": "RPDF.exe",
@@ -18,9 +18,7 @@
             "RPDF"
         ]
     ],
-    "persist": [
-        "data"
-    ],
+    "persist": "data",
     "post_install": [
         "$library = Join-Path $env:LOCALAPPDATA 'studio.zhijian.rpdf.desktop'",
         "$persist_library = Join-Path $persist_dir 'data'",
