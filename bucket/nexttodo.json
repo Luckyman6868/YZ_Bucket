@@ -1,0 +1,131 @@
+{
+    "version": "1.1.1010",
+    "description": "A cross-platform task manager with a local mode and optional sync.",
+    "homepage": "https://github.com/JunieXD/NextTodo",
+    "license": "MIT",
+    "notes": [
+        "Requires Microsoft Edge WebView2 Runtime. This package extracts the official installer without running it; some installer-specific Windows notification integration may be unavailable.",
+        "Use 'scoop update nexttodo' instead of the in-app installer. Quit NextTodo from the system tray and close any NextTodo CLI processes before installation, upgrade or removal.",
+        "Scoop persists the Roaming app data and Local WebView2 profile under $persist_dir. Migration leaves the original directories renamed to *.scoop-backup-* beside their original locations."
+    ],
+    "depends": "7zip",
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/JunieXD/NextTodo/releases/download/v1.1.1010/NextTodo-windows-x64-setup.exe",
+            "hash": "f78263988c3d7738f8062164dcec2a34e9d2a63cf3da8d9449261223382d72b7"
+        }
+    },
+    "pre_install": [
+        "if ($global) { abort 'Install NextTodo per user (without --global) to avoid sharing private user data.' }",
+        "if (Get-Process -Name 'nexttodo-desktop', 'nexttodo' -ErrorAction SilentlyContinue) { abort 'Quit NextTodo and its CLI before installing.' }",
+        "Expand-7zipArchive -Path (Join-Path $dir $fname) -Switches '-x!$PLUGINSDIR -x!uninstall.exe' -Removal",
+        "foreach ($file in @('nexttodo-desktop.exe', 'bin\\nexttodo.exe', 'app-icons')) {",
+        "    if (-not (Test-Path -LiteralPath (Join-Path $dir $file))) { abort \"NextTodo package layout changed; missing $file.\" }",
+        "}"
+    ],
+    "bin": [
+        "bin\\nexttodo.exe",
+        "nexttodo-desktop.exe"
+    ],
+    "shortcuts": [
+        [
+            "nexttodo-desktop.exe",
+            "NextTodo"
+        ]
+    ],
+    "persist": [
+        "roaming",
+        "local"
+    ],
+    "post_install": [
+        "$id = 'cn.juniexd.nexttodo'",
+        "$mappings = @(",
+        "    @{ Source = (Join-Path $env:APPDATA $id); Target = (Join-Path $persist_dir 'roaming') }",
+        "    @{ Source = (Join-Path $env:LOCALAPPDATA $id); Target = (Join-Path $persist_dir 'local') }",
+        ")",
+        "function Test-NextTodoJunction($item, $target) {",
+        "    if ($item.LinkType -ne 'Junction') { return $false }",
+        "    $linkTarget = @($item.Target)[0]",
+        "    return $linkTarget -and ([IO.Path]::GetFullPath($linkTarget).TrimEnd('\\') -eq [IO.Path]::GetFullPath($target).TrimEnd('\\'))",
+        "}",
+        "foreach ($mapping in $mappings) {",
+        "    $source = $mapping.Source",
+        "    $target = $mapping.Target",
+        "    $store = Get-Item -LiteralPath $target -Force -ErrorAction Stop",
+        "    if (-not $store.PSIsContainer -or ($store.Attributes -band [IO.FileAttributes]::ReparsePoint)) { abort \"Expected a regular persist directory: $target\" }",
+        "    $item = Get-Item -LiteralPath $source -Force -ErrorAction SilentlyContinue",
+        "    if (-not $item -or (Test-NextTodoJunction $item $target)) { continue }",
+        "    if (-not $item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { abort \"Refusing to replace an unexpected file or link: $source\" }",
+        "    $entries = @(Get-ChildItem -LiteralPath $source -Force -ErrorAction Stop)",
+        "    $mapping.Copy = $entries.Count -gt 0",
+        "    if ($mapping.Copy -and (Get-ChildItem -LiteralPath $target -Force -ErrorAction Stop | Select-Object -First 1)) {",
+        "        abort \"Both '$source' and '$target' contain data. Back up both and choose which copy to keep before reinstalling.\"",
+        "    }",
+        "    $pending = New-Object 'System.Collections.Generic.Stack[System.IO.FileSystemInfo]'",
+        "    foreach ($entry in $entries) { $pending.Push($entry) }",
+        "    while ($pending.Count) {",
+        "        $entry = $pending.Pop()",
+        "        if ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint) { abort \"An existing NextTodo data directory contains a link; migrate it manually: $($entry.FullName)\" }",
+        "        if ($entry.PSIsContainer) { foreach ($child in Get-ChildItem -LiteralPath $entry.FullName -Force -ErrorAction Stop) { $pending.Push($child) } }",
+        "    }",
+        "    $mapping.Backup = \"$source.scoop-backup-$([guid]::NewGuid().ToString('N'))\"",
+        "}",
+        "foreach ($mapping in $mappings) {",
+        "    $source = $mapping.Source",
+        "    $target = $mapping.Target",
+        "    if (Test-NextTodoJunction (Get-Item -LiteralPath $source -Force -ErrorAction SilentlyContinue) $target) { continue }",
+        "    if ($mapping.Copy) {",
+        "        $stage = \"$target.scoop-migration-$([guid]::NewGuid().ToString('N'))\"",
+        "        Copy-Item -LiteralPath $source -Destination $stage -Recurse -Force -ErrorAction Stop",
+        "    }",
+        "    if ($mapping.Backup) { [IO.Directory]::Move($source, $mapping.Backup) }",
+        "    try {",
+        "        if ($mapping.Copy) {",
+        "            [IO.Directory]::Delete($target)",
+        "            [IO.Directory]::Move($stage, $target)",
+        "        }",
+        "        New-Item -ItemType Junction -Path $source -Target $target -ErrorAction Stop | Out-Null",
+        "    } catch {",
+        "        if ($mapping.Backup -and -not (Get-Item -LiteralPath $source -Force -ErrorAction SilentlyContinue)) { [IO.Directory]::Move($mapping.Backup, $source) }",
+        "        throw",
+        "    }",
+        "    if ($mapping.Backup) { Write-Host \"NextTodo migration backup: $($mapping.Backup)\" }",
+        "}"
+    ],
+    "pre_uninstall": [
+        "if (Get-Process -Name 'nexttodo-desktop', 'nexttodo' -ErrorAction SilentlyContinue) { abort 'Quit NextTodo and its CLI before upgrading or removing it.' }"
+    ],
+    "post_uninstall": [
+        "if ($subCommand -eq 'uninstall') {",
+        "    $id = 'cn.juniexd.nexttodo'",
+        "    $paths = @{ roaming = (Join-Path $env:APPDATA $id); local = (Join-Path $env:LOCALAPPDATA $id) }",
+        "    foreach ($name in $paths.Keys) {",
+        "        $path = $paths[$name]",
+        "        $item = Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue",
+        "        if ($item.LinkType -ne 'Junction') { continue }",
+        "        $linkTarget = @($item.Target)[0]",
+        "        $target = Join-Path $persist_dir $name",
+        "        if ($linkTarget -and ([IO.Path]::GetFullPath($linkTarget).TrimEnd('\\') -eq [IO.Path]::GetFullPath($target).TrimEnd('\\'))) { [IO.Directory]::Delete($path) }",
+        "    }",
+        "}"
+    ],
+    "checkver": {
+        "url": "https://api.github.com/repos/JunieXD/NextTodo/releases/latest",
+        "script": [
+            "$release = $page | ConvertFrom-Json",
+            "if ('NextTodo-windows-x64-setup.exe' -in $release.assets.name -and 'SHA256SUMS' -in $release.assets.name) { $release.tag_name }"
+        ],
+        "regex": "^v([0-9]+\\.[0-9]+\\.[0-9]+)$"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/JunieXD/NextTodo/releases/download/v$version/NextTodo-windows-x64-setup.exe",
+                "hash": {
+                    "url": "$baseurl/SHA256SUMS",
+                    "regex": "$sha256\\s+\\*?$basename"
+                }
+            }
+        }
+    }
+}
