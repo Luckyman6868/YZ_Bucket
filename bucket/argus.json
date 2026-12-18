@@ -1,0 +1,190 @@
+{
+    "version": "0.9.1",
+    "description": "A Windows task manager and system monitor.",
+    "homepage": "https://github.com/Ray-lea/Argus",
+    "license": "AGPL-3.0-or-later",
+    "notes": [
+        "Run Scoop as your normal user and approve UAC for the official Argus installer or uninstaller. The app is installed system-wide in Program Files; Scoop manages this Windows user's data.",
+        "Quit Argus from the tray before installing, upgrading or uninstalling. Use scoop update argus to keep Scoop's version record in sync.",
+        "Scoop keeps settings, default history and diagnostics under $persist_dir. Custom history paths are left in place.",
+        "Migration backs up existing AppData folders (*.scoop-backup-*). If uninstalling in Windows Settings, leave the option to delete app data unchecked to preserve your data."
+    ],
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/Ray-lea/Argus/releases/download/v0.9.1/Argus_0.9.1_x64-setup.exe#/argus-setup.exe",
+            "hash": "8c77e69b1467583408d2921f0a025a4cd51c494456d05f90190c26233b3af918"
+        },
+        "arm64": {
+            "url": "https://github.com/Ray-lea/Argus/releases/download/v0.9.1/Argus_0.9.1_arm64-setup.exe#/argus-setup.exe",
+            "hash": "484ab42f009af91e832ea0d91dd8c7fed69af8c88fb832115d1f0fcbe7350423"
+        }
+    },
+    "pre_install": [
+        "if ($global) { abort 'Install this Scoop package without --global to keep persisted data private.' }",
+        "if (Get-Process -Name 'Argus', 'Argus_*' -ErrorAction SilentlyContinue) { abort 'Quit Argus from the tray before installing.' }",
+        "$roamingProfile = [IO.Path]::GetFullPath($env:APPDATA).TrimEnd('\\')",
+        "$localProfile = [IO.Path]::GetFullPath($env:LOCALAPPDATA).TrimEnd('\\')",
+        "if ($roamingProfile -eq $localProfile) { abort 'Argus requires separate Roaming and Local AppData directories for persistence.' }"
+    ],
+    "installer": {
+        "script": [
+            "$programFiles = if ($env:ProgramW6432) { $env:ProgramW6432 } else { $env:ProgramFiles }",
+            "$installDir = Join-Path $programFiles 'Argus'",
+            "$registryPath = 'SOFTWARE\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Argus'",
+            "foreach ($view in @('Registry32', 'Registry64')) {",
+            "    $hklm = [Microsoft.Win32.RegistryKey]::OpenBaseKey('LocalMachine', $view)",
+            "    try {",
+            "        $key = $hklm.OpenSubKey($registryPath)",
+            "        if (-not $key) { continue }",
+            "        try { $registered = ([string]$key.GetValue('InstallLocation')).Trim('\"') } finally { $key.Dispose() }",
+            "        if ($registered.TrimEnd('\\') -ne $installDir) { abort \"Argus is already registered outside '$installDir'. Uninstall it without deleting data before continuing.\" }",
+            "    } finally { $hklm.Dispose() }",
+            "}",
+            "foreach ($path in @($programFiles, $installDir)) {",
+            "    $entry = Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue",
+            "    if ($entry -and (-not $entry.PSIsContainer -or ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint))) { abort \"Refusing to install through an unexpected file or link: $path\" }",
+            "}",
+            "$exe = Join-Path $installDir 'argus.exe'",
+            "$uninstaller = Join-Path $installDir 'uninstall.exe'",
+            "foreach ($path in @($exe, $uninstaller)) {",
+            "    $entry = Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue",
+            "    if ($entry -and ($entry.PSIsContainer -or ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint))) { abort \"Refusing to install over an unexpected file or link: $path\" }",
+            "}",
+            "$setup = Join-Path $dir 'argus-setup.exe'",
+            "try {",
+            "    $process = Start-Process -FilePath $setup -ArgumentList \"/S /NS /D=$installDir\" -Verb RunAs -Wait -PassThru -ErrorAction Stop",
+            "} catch { abort \"Could not start the Argus installer: $($_.Exception.Message)\" }",
+            "if ($process.ExitCode -ne 0) { abort \"Argus setup failed (exit code $($process.ExitCode)).\" }",
+            "if (-not (Test-Path -LiteralPath $exe -PathType Leaf) -or -not (Test-Path -LiteralPath $uninstaller -PathType Leaf)) { abort \"Argus did not install in '$installDir'.\" }",
+            "@('@echo off', 'if defined ProgramW6432 (start \"\" \"%ProgramW6432%\\Argus\\argus.exe\") else (start \"\" \"%ProgramFiles%\\Argus\\argus.exe\")') | Set-Content -LiteralPath (Join-Path $dir 'Argus.cmd') -Encoding ascii -ErrorAction Stop",
+            "Remove-Item -LiteralPath $setup -ErrorAction Stop"
+        ]
+    },
+    "bin": "Argus.cmd",
+    "shortcuts": [
+        [
+            "Argus.cmd",
+            "Argus"
+        ]
+    ],
+    "persist": [
+        "roaming",
+        "local"
+    ],
+    "post_install": [
+        "$id = 'dev.argus.taskmanager'",
+        "$mappings = @(",
+        "    @{ Source = (Join-Path $env:APPDATA $id); Target = (Join-Path $persist_dir 'roaming') }",
+        "    @{ Source = (Join-Path $env:LOCALAPPDATA $id); Target = (Join-Path $persist_dir 'local') }",
+        ")",
+        "function Test-ArgusJunction($item, $target) {",
+        "    if ($item.LinkType -ne 'Junction') { return $false }",
+        "    $linkTarget = @($item.Target)[0]",
+        "    return $linkTarget -and ([IO.Path]::GetFullPath($linkTarget).TrimEnd('\\') -eq [IO.Path]::GetFullPath($target).TrimEnd('\\'))",
+        "}",
+        "foreach ($mapping in $mappings) {",
+        "    $source = $mapping.Source",
+        "    $target = $mapping.Target",
+        "    $store = Get-Item -LiteralPath $target -Force -ErrorAction Stop",
+        "    if (-not $store.PSIsContainer -or ($store.Attributes -band [IO.FileAttributes]::ReparsePoint)) { abort \"Expected a regular persist directory: $target\" }",
+        "    $item = Get-Item -LiteralPath $source -Force -ErrorAction SilentlyContinue",
+        "    if (-not $item -or (Test-ArgusJunction $item $target)) { continue }",
+        "    if (-not $item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) { abort \"Refusing to replace an unexpected file or link: $source\" }",
+        "    $entries = @(Get-ChildItem -LiteralPath $source -Force -ErrorAction Stop)",
+        "    $mapping.Copy = $entries.Count -gt 0",
+        "    if ($mapping.Copy -and (Get-ChildItem -LiteralPath $target -Force -ErrorAction Stop | Select-Object -First 1)) {",
+        "        abort \"Both '$source' and '$target' contain data. Back up both and choose which copy to keep before reinstalling.\"",
+        "    }",
+        "    $pending = New-Object 'System.Collections.Generic.Stack[System.IO.FileSystemInfo]'",
+        "    foreach ($entry in $entries) { $pending.Push($entry) }",
+        "    while ($pending.Count) {",
+        "        $entry = $pending.Pop()",
+        "        if ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint) { abort \"An existing Argus data directory contains a link; migrate it manually: $($entry.FullName)\" }",
+        "        if ($entry.PSIsContainer) { foreach ($child in Get-ChildItem -LiteralPath $entry.FullName -Force -ErrorAction Stop) { $pending.Push($child) } }",
+        "    }",
+        "    $mapping.Backup = \"$source.scoop-backup-$([guid]::NewGuid().ToString('N'))\"",
+        "}",
+        "foreach ($mapping in $mappings) {",
+        "    $source = $mapping.Source",
+        "    $target = $mapping.Target",
+        "    if (Test-ArgusJunction (Get-Item -LiteralPath $source -Force -ErrorAction SilentlyContinue) $target) { continue }",
+        "    if ($mapping.Copy) {",
+        "        $stage = \"$target.scoop-migration-$([guid]::NewGuid().ToString('N'))\"",
+        "        Copy-Item -LiteralPath $source -Destination $stage -Recurse -Force -ErrorAction Stop",
+        "    }",
+        "    if ($mapping.Backup) { [IO.Directory]::Move($source, $mapping.Backup) }",
+        "    try {",
+        "        if ($mapping.Copy) {",
+        "            [IO.Directory]::Delete($target)",
+        "            [IO.Directory]::Move($stage, $target)",
+        "        }",
+        "        New-Item -ItemType Junction -Path $source -Target $target -ErrorAction Stop | Out-Null",
+        "    } catch {",
+        "        if ($mapping.Backup -and -not (Get-Item -LiteralPath $source -Force -ErrorAction SilentlyContinue)) { [IO.Directory]::Move($mapping.Backup, $source) }",
+        "        throw",
+        "    }",
+        "    if ($mapping.Backup) { Write-Host \"Argus migration backup: $($mapping.Backup)\" }",
+        "}"
+    ],
+    "pre_uninstall": "if (Get-Process -Name 'Argus', 'Argus_*' -ErrorAction SilentlyContinue) { abort 'Quit Argus from the tray before upgrading or removing it.' }",
+    "uninstaller": {
+        "script": [
+            "if ($subCommand -eq 'uninstall') {",
+            "    $programFiles = if ($env:ProgramW6432) { $env:ProgramW6432 } else { $env:ProgramFiles }",
+            "    $installDir = Join-Path $programFiles 'Argus'",
+            "    $uninstaller = Join-Path $installDir 'uninstall.exe'",
+            "    foreach ($path in @($programFiles, $installDir, $uninstaller)) {",
+            "        $entry = Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue",
+            "        if ($entry -and ($entry.Attributes -band [IO.FileAttributes]::ReparsePoint)) { abort \"Refusing to uninstall through a link: $path\" }",
+            "    }",
+            "    if (Test-Path -LiteralPath $uninstaller -PathType Leaf) {",
+            "        try {",
+            "            $process = Start-Process -FilePath $uninstaller -ArgumentList '/S' -Verb RunAs -Wait -PassThru -ErrorAction Stop",
+            "        } catch { abort \"Could not start the Argus uninstaller: $($_.Exception.Message)\" }",
+            "        if ($process.ExitCode -ne 0 -or (Test-Path -LiteralPath (Join-Path $installDir 'argus.exe') -PathType Leaf)) { abort \"Argus uninstall did not complete (exit code $($process.ExitCode)).\" }",
+            "    } elseif (Test-Path -LiteralPath (Join-Path $installDir 'argus.exe') -PathType Leaf) {",
+            "        abort 'The official Argus uninstaller is missing. Remove Argus in Windows Settings before retrying.'",
+            "    }",
+            "}"
+        ]
+    },
+    "post_uninstall": [
+        "if ($subCommand -eq 'uninstall') {",
+        "    $id = 'dev.argus.taskmanager'",
+        "    $paths = @{ roaming = (Join-Path $env:APPDATA $id); local = (Join-Path $env:LOCALAPPDATA $id) }",
+        "    foreach ($name in $paths.Keys) {",
+        "        $path = $paths[$name]",
+        "        $item = Get-Item -LiteralPath $path -Force -ErrorAction SilentlyContinue",
+        "        if ($item.LinkType -ne 'Junction') { continue }",
+        "        $linkTarget = @($item.Target)[0]",
+        "        $target = Join-Path $persist_dir $name",
+        "        if ($linkTarget -and ([IO.Path]::GetFullPath($linkTarget).TrimEnd('\\') -eq [IO.Path]::GetFullPath($target).TrimEnd('\\'))) { [IO.Directory]::Delete($path) }",
+        "    }",
+        "}"
+    ],
+    "checkver": {
+        "url": "https://api.github.com/repos/Ray-lea/Argus/releases/latest",
+        "script": [
+            "$release = $page | ConvertFrom-Json",
+            "if ($release.tag_name -notmatch '^v([0-9]+\\.[0-9]+\\.[0-9]+)$') { return }",
+            "$v = $Matches[1]",
+            "$assets = $release.assets.name",
+            "if (\"Argus_${v}_x64-setup.exe\" -in $assets -and \"Argus_${v}_arm64-setup.exe\" -in $assets -and 'SHA256SUMS.txt' -in $assets) { $v }"
+        ],
+        "regex": "^([0-9]+\\.[0-9]+\\.[0-9]+)$"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/Ray-lea/Argus/releases/download/v$version/Argus_$version_x64-setup.exe#/argus-setup.exe"
+            },
+            "arm64": {
+                "url": "https://github.com/Ray-lea/Argus/releases/download/v$version/Argus_$version_arm64-setup.exe#/argus-setup.exe"
+            }
+        },
+        "hash": {
+            "url": "$baseurl/SHA256SUMS.txt",
+            "regex": "$sha256\\s+\\*?$basename"
+        }
+    }
+}
