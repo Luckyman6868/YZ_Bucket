@@ -1,14 +1,14 @@
 {
     "##": "Windows builds are preview-only and unsigned. The manifest keeps RPDF's library in Scoop's persist directory.",
-    "version": "2.6.1",
+    "version": "2.6.2",
     "description": "A PDF reader with highlights, notes, translation and AI chat.",
     "homepage": "https://github.com/yiyabo/RPDF",
     "license": "MIT",
     "notes": "Windows builds are unsigned previews and require the Microsoft Edge WebView2 Runtime. RPDF's library is redirected from %LOCALAPPDATA%\\studio.zhijian.rpdf.desktop to Scoop's persist directory and is kept on uninstall. Quit RPDF before upgrading or uninstalling.",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/yiyabo/RPDF/releases/download/v2.6.1/RPDF-2.6.1-Windows-x64-Portable.zip",
-            "hash": "fbbbacfd95277aa5c927a2bc6945d626a7f0148c6c130e16a1c3fabd6f57a958"
+            "url": "https://github.com/yiyabo/RPDF/releases/download/v2.6.2/RPDF-2.6.2-Windows-x64-Portable.zip",
+            "hash": "7f46d51c14e444aa02628777b1a4a4e0a73b701df32822fc9b84c81c0be561f4"
         }
     },
     "bin": "RPDF.exe",
