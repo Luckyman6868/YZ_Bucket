@@ -1,5 +1,5 @@
 {
-    "version": "1.1.1010",
+    "version": "1.2.1154",
     "description": "A cross-platform task manager with a local mode and optional sync.",
     "homepage": "https://github.com/JunieXD/NextTodo",
     "license": "MIT",
@@ -11,8 +11,8 @@
     "depends": "7zip",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/JunieXD/NextTodo/releases/download/v1.1.1010/NextTodo-windows-x64-setup.exe",
-            "hash": "f78263988c3d7738f8062164dcec2a34e9d2a63cf3da8d9449261223382d72b7"
+            "url": "https://github.com/JunieXD/NextTodo/releases/download/v1.2.1154/NextTodo-windows-x64-setup.exe",
+            "hash": "0c0220f844f7f82cf6a392364ac08104bb57aed550c7108ab37116eef5c17a1e"
         }
     },
     "pre_install": [
@@ -92,9 +92,7 @@
         "    if ($mapping.Backup) { Write-Host \"NextTodo migration backup: $($mapping.Backup)\" }",
         "}"
     ],
-    "pre_uninstall": [
-        "if (Get-Process -Name 'nexttodo-desktop', 'nexttodo' -ErrorAction SilentlyContinue) { abort 'Quit NextTodo and its CLI before upgrading or removing it.' }"
-    ],
+    "pre_uninstall": "if (Get-Process -Name 'nexttodo-desktop', 'nexttodo' -ErrorAction SilentlyContinue) { abort 'Quit NextTodo and its CLI before upgrading or removing it.' }",
     "post_uninstall": [
         "if ($subCommand -eq 'uninstall') {",
         "    $id = 'cn.juniexd.nexttodo'",
