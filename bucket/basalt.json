@@ -1,5 +1,5 @@
 {
-    "version": "0.10.0",
+    "version": "0.11.0",
     "description": "A local inference engine for NVIDIA Blackwell GPUs",
     "homepage": "https://github.com/jesdga95/basalt",
     "license": "MIT",
@@ -11,14 +11,14 @@
     "depends": "uv",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/jesdga95/basalt/releases/download/v0.10.0/basalt-v0.10.0-windows-x64.zip",
-            "hash": "4b73a23ae413702caa71bf60c27fcbc089a5cdb1756b135b4dc9d1ab848a19b6",
-            "extract_dir": "basalt-v0.10.0-windows-x64"
+            "url": "https://github.com/jesdga95/basalt/releases/download/v0.11.0/basalt-v0.11.0-windows-x64.zip",
+            "hash": "9858b53058cb57808cb44b49049cc90360767dee3efe430eceeefa06fdb1db65",
+            "extract_dir": "basalt-v0.11.0-windows-x64"
         },
         "arm64": {
-            "url": "https://github.com/jesdga95/basalt/releases/download/v0.10.0/basalt-v0.10.0-windows-arm64.zip",
-            "hash": "3dd3399f8b31f5cc1193cab0d4f76a9eb32951583da9b654ccdc639f75c884ee",
-            "extract_dir": "basalt-v0.10.0-windows-arm64"
+            "url": "https://github.com/jesdga95/basalt/releases/download/v0.11.0/basalt-v0.11.0-windows-arm64.zip",
+            "hash": "ea50cdd760b3433482ca5d22a0e5e05864d06523fc2e59cc18e4d6fd2f894dfc",
+            "extract_dir": "basalt-v0.11.0-windows-arm64"
         }
     },
     "bin": "bin\\basalt.exe",
