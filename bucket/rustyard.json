@@ -1,0 +1,56 @@
+{
+    "version": "0.52.3",
+    "description": "Free, open-source app store and package manager for apps written in Rust",
+    "homepage": "https://rustyard.store",
+    "license": "MIT",
+    "notes": [
+        "Rustyard stores installed apps, receipts, config, downloads and its bin directory under Scoop's persist directory (set through RUSTYARD_HOME), so this data survives updates and normal uninstalls.",
+        "Scoop adds Rustyard's bin directory to your PATH on install and removes it on uninstall, so the programs Rustyard installs are available in new terminals. Rustyard itself never edits your PATH."
+    ],
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/rustyardorg/rustyard/releases/download/v0.52.3/rustyard-v0.52.3-x86_64-pc-windows-msvc.zip",
+            "hash": "0ccf52ed5b2b79e5cfe76375efbe42021c9abc7a25749a7afd19dd69cdbedb43",
+            "extract_dir": "rustyard-v0.52.3-x86_64-pc-windows-msvc"
+        },
+        "arm64": {
+            "url": "https://github.com/rustyardorg/rustyard/releases/download/v0.52.3/rustyard-v0.52.3-aarch64-pc-windows-msvc.zip",
+            "hash": "1daf235daa22667de695bfc3c389c6a5a4a69ee824c267bc06ad5a1c2cc4deec",
+            "extract_dir": "rustyard-v0.52.3-aarch64-pc-windows-msvc"
+        }
+    },
+    "bin": "rustyard.exe",
+    "shortcuts": [
+        [
+            "rustyard.exe",
+            "Rustyard"
+        ]
+    ],
+    "env_set": {
+        "RUSTYARD_HOME": "$persist_dir"
+    },
+    "post_install": [
+        "New-Item -ItemType Directory -Path $persist_dir -Force -ErrorAction Stop | Out-Null",
+        "Add-Path -Path \"$persist_dir\\bin\" -Global:$global -Force"
+    ],
+    "pre_uninstall": "Remove-Path -Path \"$persist_dir\\bin\" -Global:$global",
+    "checkver": {
+        "github": "https://github.com/rustyardorg/rustyard"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/rustyardorg/rustyard/releases/download/v$version/rustyard-v$version-x86_64-pc-windows-msvc.zip",
+                "extract_dir": "rustyard-v$version-x86_64-pc-windows-msvc"
+            },
+            "arm64": {
+                "url": "https://github.com/rustyardorg/rustyard/releases/download/v$version/rustyard-v$version-aarch64-pc-windows-msvc.zip",
+                "extract_dir": "rustyard-v$version-aarch64-pc-windows-msvc"
+            }
+        },
+        "hash": {
+            "url": "$url.sha256",
+            "regex": "^$sha256"
+        }
+    }
+}
