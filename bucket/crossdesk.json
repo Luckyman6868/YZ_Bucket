@@ -1,16 +1,16 @@
 {
-    "version": "1.7.13-4-20261221",
+    "version": "1.7.14-1-20261228",
     "description": "A lightweight, cross-platform remote desktop software with support for Web client access.",
     "homepage": "https://www.crossdesk.cn/",
     "license": "GPL-3.0-only",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/kunkundi/crossdesk/releases/download/v1.7.13-4-20261221/crossdesk-win-x64-v1.7.13-4-20261221.exe#/dl.7z",
-            "hash": "c7cf8dac655c61914bdd6cccabb7c778cfcf9d870187a0327503b9810fa53228"
+            "url": "https://github.com/kunkundi/crossdesk/releases/download/v1.7.14-1-20261228/crossdesk-win-x64-v1.7.14-1-20261228.exe#/dl.7z",
+            "hash": "856b2b4c93c80fa7757047fc5e13cbeb17b4437f7d485e5526e82afb1d186557"
         },
         "32bit": {
-            "url": "https://github.com/kunkundi/crossdesk/releases/download/v1.7.13-4-20261221/crossdesk-win-x86-v1.7.13-4-20261221.exe#/dl.7z",
-            "hash": "4b34916cb2657b5cb90e970da1a954d4df0a2505319cc2394307dbca6194b84c"
+            "url": "https://github.com/kunkundi/crossdesk/releases/download/v1.7.14-1-20261228/crossdesk-win-x86-v1.7.14-1-20261228.exe#/dl.7z",
+            "hash": "1bdae48a5c4b0ea5a532580cfad988e18481014aa3673af54a3de0b81c49edc3"
         }
     },
     "bin": "CrossDesk.exe",
