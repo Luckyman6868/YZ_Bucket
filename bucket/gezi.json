@@ -1,0 +1,51 @@
+{
+    "version": "2.5.0",
+    "description": "Multi-cloud-drive downloader for Quark / UC / Aliyun / Xunlei / Mobile / 115 / Tianyi / PikPak with share-link parsing, direct links, and high-concurrency multi-connection downloads",
+    "homepage": "https://github.com/huaotem-bot/GeZi-downloader",
+    "license": "AGPL-3.0-only",
+    "notes": [
+        "Requires Windows 10 1903+ or Windows 11 with .NET Framework 4.8 (built into modern Windows). Embedded login uses the WebView2 Runtime, which modern Windows usually provides.",
+        "Windows x64 only; upstream provides no ARM64 build.",
+        "GeZi stores settings, accounts, favorites and the avatar cache beside its executable. Scoop persists these under the persist directory so they survive updates and normal uninstalls."
+    ],
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/huaotem-bot/GeZi-downloader/releases/download/v2.5.0/GeZi-v2.5.0-win-x64.zip",
+            "hash": "26a78007ce5e378f4ae0a7ba9eb6e504e2ab71a7e4d72ba754ce4ad19c84800c",
+            "extract_dir": "GeZi"
+        }
+    },
+    "shortcuts": [
+        [
+            "GeZi-download.exe",
+            "鸽子下载"
+        ]
+    ],
+    "persist": [
+        "GeZi.config.xml",
+        "accounts.db",
+        "GeZi.favorites.json",
+        "GeZi.advisor.json",
+        "avatars"
+    ],
+    "pre_install": [
+        "$gezifiles = 'GeZi.config.xml', 'accounts.db', 'GeZi.favorites.json', 'GeZi.advisor.json'",
+        "foreach ($f in $gezifiles) { $p = Join-Path $dir $f; if (!(Test-Path $p)) { New-Item -ItemType File -Path $p -Force | Out-Null } }"
+    ],
+    "pre_uninstall": [
+        "$gezifiles = 'GeZi.config.xml', 'accounts.db', 'GeZi.favorites.json', 'GeZi.advisor.json'",
+        "foreach ($f in $gezifiles) { $s = Join-Path $dir $f; if (Test-Path $s) { Copy-Item -LiteralPath $s -Destination (Join-Path $persist_dir $f) -Force } }"
+    ],
+    "checkver": "github",
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/huaotem-bot/GeZi-downloader/releases/download/v$version/GeZi-v$version-win-x64.zip"
+            }
+        },
+        "hash": {
+            "url": "$url.sha256",
+            "regex": "^([a-fA-F0-9]{64})"
+        }
+    }
+}
