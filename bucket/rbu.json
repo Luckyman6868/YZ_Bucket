@@ -1,0 +1,141 @@
+{
+    "version": "0.9.0",
+    "description": "A native Windows bulk uninstaller with a desktop interface and CLI.",
+    "homepage": "https://github.com/5wi5wi/RBU-Rust-Bulk-Uninstaller",
+    "license": "MIT OR Apache-2.0",
+    "notes": [
+        "Install per user. Close the GUI and CLI before upgrading or uninstalling. Update through Scoop, not through RBU.",
+        "RBU continues to use its normal Roaming and Local AppData directories so quarantine and restore keep working without junctions.",
+        "Scoop snapshots settings, uninstall history, quarantine and backups into $persist_dir\\data on install, upgrade and normal uninstall. Reinstall restores snapshots only when the corresponding AppData directory is missing.",
+        "Uninstall leaves live AppData intact. The --purge option removes the Scoop snapshots, not live AppData."
+    ],
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/5wi5wi/RBU-Rust-Bulk-Uninstaller/releases/download/v0.9.0/rbu-0.9.0-x86_64-pc-windows-msvc.zip",
+            "hash": "c76940044256f636743356200660590887da788822b7258ce20e5aa4544054a1"
+        },
+        "arm64": {
+            "url": "https://github.com/5wi5wi/RBU-Rust-Bulk-Uninstaller/releases/download/v0.9.0/rbu-0.9.0-aarch64-pc-windows-msvc.zip",
+            "hash": "fe34712ba443ed9c4d212c584449cc6cbfe6d6f768e9ddb9a09574a9ee279551"
+        }
+    },
+    "pre_install": [
+        "if ($global) { abort 'Install RBU without --global to keep private AppData backups separate.' }",
+        "if (Get-Process -Name 'rbu', 'rbu-gui' -ErrorAction SilentlyContinue) { abort 'Close RBU before installing, upgrading or uninstalling it.' }",
+        "@'",
+        "param([Parameter(Mandatory)][string] $PersistDir, [switch] $RestoreMissing)",
+        "",
+        "$ErrorActionPreference = 'Stop'",
+        "",
+        "function Get-RbuDirectory($Path) {",
+        "    try { $item = Get-Item -LiteralPath $Path -Force } catch [System.Management.Automation.ItemNotFoundException] { return }",
+        "    if (-not $item.PSIsContainer -or ($item.Attributes -band [IO.FileAttributes]::ReparsePoint)) {",
+        "        throw \"Expected a regular directory: $Path\"",
+        "    }",
+        "    $item",
+        "}",
+        "",
+        "function Visit-RbuData($Source, $Target, [string[]] $Exclude = @()) {",
+        "    if ($Target) { [IO.Directory]::CreateDirectory($Target) | Out-Null }",
+        "    foreach ($item in Get-ChildItem -LiteralPath $Source -Force) {",
+        "        if ($item.Name -in $Exclude) { continue }",
+        "        if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) {",
+        "            throw \"Refusing to copy or remove an unexpected link: $($item.FullName)\"",
+        "        }",
+        "        $destination = if ($Target) { Join-Path $Target $item.Name }",
+        "        if ($item.PSIsContainer) { Visit-RbuData $item.FullName $destination }",
+        "        elseif ($Target) { [IO.File]::Copy($item.FullName, $destination) }",
+        "    }",
+        "}",
+        "",
+        "if (-not $env:APPDATA -or -not $env:LOCALAPPDATA) { throw 'RBU requires Windows AppData paths.' }",
+        "$paths = @{",
+        "    roaming = [IO.Path]::GetFullPath((Join-Path $env:APPDATA 'rbu'))",
+        "    local = [IO.Path]::GetFullPath((Join-Path $env:LOCALAPPDATA 'rbu'))",
+        "}",
+        "if ($paths.roaming -eq $paths.local) { throw 'RBU requires separate Roaming and Local AppData directories.' }",
+        "$store = Join-Path $PersistDir 'data'",
+        "$null = Get-RbuDirectory $PersistDir",
+        "if (-not (Get-RbuDirectory $store)) { [IO.Directory]::CreateDirectory($store) | Out-Null }",
+        "",
+        "foreach ($name in 'roaming', 'local') {",
+        "    $live = $paths[$name]",
+        "    $backup = Join-Path $store $name",
+        "    $hasLive = Get-RbuDirectory $live",
+        "    $hasBackup = Get-RbuDirectory $backup",
+        "    $id = [guid]::NewGuid().ToString('N')",
+        "",
+        "    # Restore only into a missing AppData directory, never over live data.",
+        "    if ($RestoreMissing -and -not $hasLive -and $hasBackup) {",
+        "        $stage = \"$live.scoop-restore-$id\"",
+        "        try {",
+        "            Visit-RbuData $backup $stage",
+        "            [IO.Directory]::Move($stage, $live)",
+        "        } finally {",
+        "            if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }",
+        "        }",
+        "        continue",
+        "    }",
+        "",
+        "    # Keep the previous snapshot intact until the new copy has completed.",
+        "    if ($hasBackup) { Visit-RbuData $backup }",
+        "    $stage = \"$backup.scoop-stage-$id\"",
+        "    $previous = \"$backup.scoop-previous-$id\"",
+        "    try {",
+        "        if ($hasLive) {",
+        "            $exclude = if ($name -eq 'local') { 'staging', 'sig-cache.v2', 'storage-cache.json', 'storage-cache.json.tmp' }",
+        "            Visit-RbuData $live $stage $exclude",
+        "        }",
+        "        if ($hasBackup) { [IO.Directory]::Move($backup, $previous) }",
+        "        try {",
+        "            if ($hasLive) { [IO.Directory]::Move($stage, $backup) }",
+        "        } catch {",
+        "            if ($hasBackup) { [IO.Directory]::Move($previous, $backup) }",
+        "            throw",
+        "        }",
+        "        if ($hasBackup) { Remove-Item -LiteralPath $previous -Recurse -Force }",
+        "    } finally {",
+        "        if (Test-Path -LiteralPath $stage) { Remove-Item -LiteralPath $stage -Recurse -Force }",
+        "    }",
+        "}",
+        "'@ | Set-Content -LiteralPath (Join-Path $dir 'Scoop-RbuData.ps1') -Encoding utf8 -ErrorAction Stop"
+    ],
+    "bin": "rbu.exe",
+    "shortcuts": [
+        [
+            "rbu-gui.exe",
+            "RBU"
+        ]
+    ],
+    "persist": "data",
+    "post_install": "& (Join-Path $dir 'Scoop-RbuData.ps1') -PersistDir $persist_dir -RestoreMissing:($subCommand -eq 'install')",
+    "pre_uninstall": [
+        "if (Get-Process -Name 'rbu', 'rbu-gui' -ErrorAction SilentlyContinue) { abort 'Close RBU before installing, upgrading or uninstalling it.' }",
+        "if ($subCommand -eq 'uninstall' -and -not $purge) { & (Join-Path $dir 'Scoop-RbuData.ps1') -PersistDir $persist_dir }"
+    ],
+    "checkver": {
+        "url": "https://api.github.com/repos/5wi5wi/RBU-Rust-Bulk-Uninstaller/releases/latest",
+        "script": [
+            "$release = $page | ConvertFrom-Json",
+            "if ($release.tag_name -notmatch '^v([0-9]+\\.[0-9]+\\.[0-9]+)$') { return }",
+            "$v = $Matches[1]",
+            "$assets = $release.assets.name",
+            "if (\"rbu-$v-x86_64-pc-windows-msvc.zip\" -in $assets -and \"rbu-$v-aarch64-pc-windows-msvc.zip\" -in $assets -and 'SHA256SUMS.txt' -in $assets) { $v }"
+        ],
+        "regex": "^([0-9]+\\.[0-9]+\\.[0-9]+)$"
+    },
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/5wi5wi/RBU-Rust-Bulk-Uninstaller/releases/download/v$version/rbu-$version-x86_64-pc-windows-msvc.zip"
+            },
+            "arm64": {
+                "url": "https://github.com/5wi5wi/RBU-Rust-Bulk-Uninstaller/releases/download/v$version/rbu-$version-aarch64-pc-windows-msvc.zip"
+            }
+        },
+        "hash": {
+            "url": "$baseurl/SHA256SUMS.txt",
+            "regex": "$sha256\\s+\\*?$basename"
+        }
+    }
+}
