@@ -1,0 +1,64 @@
+{
+    "version": "1.5.4",
+    "description": "Native Windows media player built with Rust, GPUI and libmpv for 4K HDR playback.",
+    "homepage": "https://github.com/dyucode/Saker",
+    "license": "GPL-3.0-only",
+    "notes": [
+        "Settings, playback history, mpv.conf and shaders are stored in $persist_dir\\data via SAKER_DATA_DIR.",
+        "On first install, existing %LOCALAPPDATA%\\Saker data is copied if the persist directory is empty. The original is left intact. Restart open terminals to pick up the new environment variable.",
+        "Close Saker before updating or removing it. Use scoop update saker for upgrades."
+    ],
+    "architecture": {
+        "64bit": {
+            "url": "https://github.com/dyucode/Saker/releases/download/v1.5.4/Saker-Portable-1.5.4-x64.zip",
+            "hash": "359abf588d5b9d7365e4b54bbc7549d3c3c154d89c9bba18cc11028703ec7d23"
+        },
+        "arm64": {
+            "url": "https://github.com/dyucode/Saker/releases/download/v1.5.4/Saker-Portable-1.5.4-arm64.zip",
+            "hash": "f3f28147d30a612eb2af9aae57976e0a2ca830c3c1726fe4325f49ba440ab024"
+        }
+    },
+    "pre_install": [
+        "if ($global) { abort 'Install Saker per user to keep settings and playback history private.' }",
+        "if (Get-Process -Name saker -ErrorAction SilentlyContinue) { abort 'Close Saker before installing.' }",
+        "$target = Join-Path $persist_dir 'data'",
+        "if ($env:SAKER_DATA_DIR -and $env:SAKER_DATA_DIR -ne $target) { abort 'SAKER_DATA_DIR is already customized. Back up the profile and unset the variable before installing.' }",
+        "$source = Join-Path $env:LOCALAPPDATA 'Saker'",
+        "if (-not (Test-Path -LiteralPath $target) -and (Test-Path -LiteralPath $source -PathType Container)) {",
+        "    $pending = New-Object 'System.Collections.Generic.Stack[System.IO.FileSystemInfo]'",
+        "    $pending.Push((Get-Item -LiteralPath $source -Force -ErrorAction Stop))",
+        "    while ($pending.Count) {",
+        "        $item = $pending.Pop()",
+        "        if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { abort \"Refusing to migrate a link: $($item.FullName)\" }",
+        "        if ($item.PSIsContainer) { foreach ($child in Get-ChildItem -LiteralPath $item.FullName -Force -ErrorAction Stop) { $pending.Push($child) } }",
+        "    }",
+        "    Copy-Item -LiteralPath $source -Destination (Join-Path $dir 'data') -Recurse -Force -ErrorAction Stop",
+        "}"
+    ],
+    "bin": "saker.exe",
+    "shortcuts": [
+        [
+            "saker.exe",
+            "Saker"
+        ]
+    ],
+    "env_set": {
+        "SAKER_DATA_DIR": "$persist_dir\\data"
+    },
+    "persist": "data",
+    "checkver": "github",
+    "autoupdate": {
+        "architecture": {
+            "64bit": {
+                "url": "https://github.com/dyucode/Saker/releases/download/v$version/Saker-Portable-$version-x64.zip"
+            },
+            "arm64": {
+                "url": "https://github.com/dyucode/Saker/releases/download/v$version/Saker-Portable-$version-arm64.zip"
+            }
+        },
+        "hash": {
+            "url": "$baseurl/SHA256SUMS.txt",
+            "regex": "$sha256\\s+\\*?$basename"
+        }
+    }
+}
