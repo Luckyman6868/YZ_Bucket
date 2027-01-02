@@ -1,5 +1,5 @@
 {
-    "version": "1.10.1596",
+    "version": "1.11.1643",
     "description": "A cross-platform task manager with a local mode and optional sync.",
     "homepage": "https://github.com/JunieXD/NextTodo",
     "license": "MIT",
@@ -11,8 +11,8 @@
     "depends": "7zip",
     "architecture": {
         "64bit": {
-            "url": "https://github.com/JunieXD/NextTodo/releases/download/v1.10.1596/NextTodo-windows-x64-setup.exe",
-            "hash": "c3e764db508cb5e3cab10ba7a91299dc63285c1cc1b67ae0fb2dee9d7b2c6e68"
+            "url": "https://github.com/JunieXD/NextTodo/releases/download/v1.11.1643/NextTodo-windows-x64-setup.exe",
+            "hash": "0292f643982002cb29d6f0fb9cbeffd3e8d845fdeb226fc863edc54a24e09712"
         }
     },
     "pre_install": [
